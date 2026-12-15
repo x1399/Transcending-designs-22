@@ -1,43 +1,38 @@
-
 name: Build Abira Designs APK
 
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'AbiraDesignsAndroid_Fresh.zip'
-      - '.github/workflows/build.yml'
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project
-        run: |
-          unzip -q AbiraDesignsAndroid_Fresh.zip -d project
-          PROJECT_DIR="$(dirname "$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1)")"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project directory: $PROJECT_DIR"
-          ls -la "$PROJECT_DIR"
-
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android project
+        run: unzip -o -q AbiraDesignsAndroid_Fresh.zip -d project
+
       - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle assembleDebug
+        working-directory: project/AbiraDesignsAndroid_Fresh
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Abira-Designs-APK
-          path: project/**/app/build/outputs/apk/debug/*.apk
+          name: AbiraDesigns-debug-apk
+          path: project/AbiraDesignsAndroid_Fresh/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
